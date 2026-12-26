@@ -1,0 +1,13 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+db.sqlite3
+.pytest_cache/
+work/
+private_media/
+gmail_credentials.json
+staticfiles/
+backups/
+.env.*
+!.env.example

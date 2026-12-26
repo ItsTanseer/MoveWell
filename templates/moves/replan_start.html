@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block content %}
+<a href="{% url 'move_detail' move.pk %}">← {{ move.title }}</a>
+<header class="page-heading"><div><p class="eyebrow">WHEN PLANS CHANGE</p><h1>Review your moving plan</h1><p class="muted">Current moving date: {{ move.move_date|date:'d M Y' }} · {{ move.timezone }}</p></div></header>
+<section class="panel"><h2>See the effect before changing tasks</h2>
+<p>MoveWell checks your saved task order, confirmed booking times and costs. It suggests new dates for untouched planned tasks when your moving date changes. Edited, completed and archived tasks stay as you set them. It does not change any provider booking or ticket.</p>
+<p>Choose an AI explanation or an instant review. Both show the same checked dates and bookings.</p>
+{% if hosted_ai %}<p class="muted">An AI explanation sends relevant move notes, tasks and booking details to our AI provider. Choose an instant review to skip this. <a href="{% url 'privacy' %}">Privacy details</a></p>{% endif %}
+<form method="post" data-planning-form>{% csrf_token %}{{ form.as_p }}<button class="primary">Create review</button><p class="muted planning-wait" role="status" hidden>Checking dates and bookings… Please keep this page open.</p></form></section>
+{% endblock %}

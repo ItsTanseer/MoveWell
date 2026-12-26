@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block content %}
+<a href="{% url 'provider_list' move.pk %}">← Provider shortlist</a><header class="page-heading"><div><p class="eyebrow">KEEP AN OPTION HANDY</p><h1>{% if provider.pk %}Edit provider.{% else %}Add a provider.{% endif %}</h1><p class="muted">Save contact information and your notes. No message or booking is sent.</p></div></header>
+<form class="panel" method="post">{% csrf_token %}{{ form.as_p }}<div class="actions"><button class="primary">Save provider</button><a href="{% url 'provider_list' move.pk %}">Cancel</a></div></form>
+{% endblock %}

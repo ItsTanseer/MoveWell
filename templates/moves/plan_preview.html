@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<a href="{% url 'move_detail' move.pk %}">← {{ move.title }}</a>
+<header class="page-heading"><div><p class="eyebrow">REVIEW BEFORE SAVING</p><h1>Your plan preview.</h1><p class="muted">{% if draft.engine == 'local_ai' %}MoveWell AI assisted{% else %}Built-in checklist{% endif %} · {{ rows|length }} suggested tasks</p></div></header>
+{% if draft.notice %}<div class="notice" role="alert">{{ draft.notice }}</div>{% endif %}
+<section class="panel"><p>{{ plan.summary }}</p><p class="muted">Suggested dates use {{ move.timezone }}. Preparation dates that have already passed are moved to today. Check that the timing works for you.</p>
+<p class="muted">Saving updates untouched planned tasks and adds missing ones. Edited, progressed, archived and custom tasks are preserved. Tasks for services you removed remain until you archive them.</p></section>
+<div class="plan-list">
+{% for row in rows %}<article class="panel task-card"><div class="task-heading"><h2>{{ row.task.title }}</h2><span class="pill">{{ row.date|date:'d M Y' }}</span></div>
+{% if row.protected %}<p class="notice">Your existing version will be kept, including its current date and status. The suggestion below will not overwrite it.</p>{% endif %}
+<p>{{ row.task.notes|linebreaksbr }}</p>
+{% if row.dependencies %}<p class="muted">After: {{ row.dependencies|join:', ' }}</p>{% endif %}</article>{% endfor %}
+</div>
+<div class="actions">{% if draft.applied_at %}<p>This preview has already been saved.</p>{% else %}<form action="{% url 'plan_save' move.pk draft.pk %}" method="post">{% csrf_token %}<button class="primary">Save this plan</button></form>{% endif %}<a href="{% url 'move_detail' move.pk %}">Return without changes</a><a href="{% url 'plan_generate' move.pk %}">Generate again</a></div>
+{% endblock %}

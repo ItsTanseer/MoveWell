@@ -1,0 +1,19 @@
+{% load tz %}
+<div class="dashboard-grid">
+  <section class="panel next-action" aria-labelledby="next-action-title">
+    <p class="eyebrow">ONE CLEAR NEXT STEP</p><h2 id="next-action-title">Next action</h2>
+    {% if next_task %}<h3>{{ next_action }} {{ next_task.title|lower }}</h3><p>{{ next_reason }}</p><p class="muted">{% if next_task.due_date %}Due {{ next_task.due_date|date:'d M Y' }}{% else %}No due date set{% endif %} · {{ next_task.get_status_display }}</p><a href="{% url 'task_edit' move.pk next_task.pk %}">Open task →</a>
+    {% elif all_blocked %}<p>Your remaining tasks have unfinished prerequisites. Use the Blocked filter to review them.</p>
+    {% elif task_count %}<p>All active tasks are complete. Review your plan if anything has changed.</p>
+    {% else %}<p>Generate a plan or add your first task to get started.</p>{% endif %}
+  </section>
+  <section class="panel" aria-labelledby="budget-title"><p class="eyebrow">COSTS AT A GLANCE</p><h2 id="budget-title">Budget summary</h2>
+    <dl class="budget-lines"><dt>Move budget</dt><dd>{{ move.currency }} {{ move.budget|floatformat:2 }}</dd><dt>Known task estimates</dt><dd data-budget-estimated>{{ move.currency }} {{ budget_estimated|floatformat:2 }}</dd><dt>Remaining after estimates</dt><dd>{{ move.currency }} {{ budget_remaining|floatformat:2 }}</dd><dt>Confirmed services and tickets</dt><dd>{{ move.currency }} {{ committed_spending|floatformat:2 }}</dd><dt>Remaining after confirmed costs</dt><dd>{{ move.currency }} {{ remaining_after_bookings|floatformat:2 }}</dd></dl>
+    {% if budget_over %}<p class="overdue">Estimates exceed your budget by {{ move.currency }} {{ budget_over|floatformat:2 }}.</p>{% endif %}
+    <p class="muted">{{ budget_missing }} task{{ budget_missing|pluralize }} without an estimate.{% if budget_mismatched %} {{ budget_mismatched }} estimate{{ budget_mismatched|pluralize }} in another currency excluded; no currency conversion is applied.{% endif %}</p>
+    <small>Estimates and confirmed costs are shown separately so the same expense is not counted twice.</small>
+  </section>
+</div>
+<div class="attention-strip" aria-label="Tasks needing attention"><span><strong>{{ overdue_count }}</strong> overdue</span><span><strong>{{ due_soon_count }}</strong> due within 7 days</span><span><strong>{{ blocked_count }}</strong> blocked</span></div>
+{% if upcoming_appointments %}<section class="panel mt-4"><h2>Coming up</h2>{% for appointment in upcoming_appointments %}<p>{{ appointment.starts_at|timezone:move.timezone|date:'d M Y' }}{% if appointment.all_day %} · All day{% else %} {{ appointment.starts_at|timezone:move.timezone|date:'H:i' }}{% endif %} · {{ appointment.title }}</p>{% endfor %}<a href="{% url 'move_calendar' move.pk %}">See all appointments →</a></section>{% endif %}
+<div class="state-strip" aria-label="Task states">{% for state in state_counts %}<span>{{ state.label }} <strong>{{ state.count }}</strong></span>{% endfor %}</div>

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}{% load static %}
+{% block content %}
+<section class="home-hero" aria-labelledby="home-title">
+  <div class="hero-copy">
+    <p class="eyebrow">MOVING, MADE YOURS</p>
+    <h1 id="home-title">Make<br>your<br><em>move.</em></h1>
+    <p class="hero-description">A clearer way to plan the move, find the right help, and arrive ready for what comes next.</p>
+    <a class="arrow-cta" href="{% url 'move_create' %}">Plan a move <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-image-frame"><img src="{% static 'homepage_img.avif' %}" alt="A new space ready to become home" fetchpriority="high"></div>
+    <p class="hero-image-caption"><span class="eyebrow">A NEW CHAPTER</span><span>01 / 01</span></p>
+  </div>
+</section>
+<section class="moves-section" aria-labelledby="moves-title">
+  <div class="section-title"><div><p class="eyebrow">ALL IN ONE PLACE</p><h2 id="moves-title">Your moves<span class="rose-dot">.</span></h2></div><span>{{ moves|length|stringformat:'02d' }} saved</span></div>
+  <div class="cards move-cards">{% for move in moves %}
+    <article class="panel move-card">
+      <div class="move-card-content">
+        <p class="eyebrow">{{ move.get_home_size_display }} / {{ move.move_date|date:'d M Y' }}</p>
+        <h3><a href="{% url 'move_detail' move.pk %}">{{ move.title }}</a></h3>
+        <p class="move-route">{{ move.origin }} <span aria-hidden="true">↗</span> {{ move.destination }}</p>
+        <div class="move-card-meta"><span>{{ move.overview.completed_count }} / {{ move.overview.task_count }} tasks done</span><span>{{ move.overview.overdue_count }} overdue</span></div>
+        {% if move.overview.next_task %}<p class="muted">Next: {{ move.overview.next_task.title }}</p>{% endif %}
+        <strong class="move-card-budget">{{ move.currency }} {{ move.budget }}</strong>
+      </div>
+      <a class="move-card-action" href="{% url 'move_detail' move.pk %}" aria-label="Open {{ move.title }}">Open move</a>
+    </article>
+  {% empty %}
+    <div class="panel empty move-empty"><span class="empty-icon" aria-hidden="true">↗</span><h3>Your next chapter starts here.</h3><p>Add a move to bring every detail into one place.</p><a class="arrow-cta" href="{% url 'move_create' %}">Create your first move <span aria-hidden="true">↗</span></a></div>
+  {% endfor %}</div>
+</section>
+{% endblock %}

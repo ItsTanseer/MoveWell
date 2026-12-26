@@ -1,0 +1,19 @@
+name: moving-coordinator
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-moving}
+      POSTGRES_USER: ${POSTGRES_USER:-moving}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-moving-local-only}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - moving_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  moving_data:

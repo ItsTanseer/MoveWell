@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block content %}
+<a href="{% url 'move_calendar' move.pk %}">← Appointments</a>
+<header class="page-heading"><div><p class="eyebrow">{{ move.timezone }}</p><h1>{% if appointment.pk %}Edit appointment{% else %}Add appointment{% endif %}</h1><p class="muted">Only confirmed appointments are sent to Google Calendar. Uncheck Confirmed to remove a previously synced event.</p></div></header>
+<form method="post" class="panel">{% csrf_token %}{{ form.as_p }}<button class="primary">Save appointment</button></form>
+{% endblock %}

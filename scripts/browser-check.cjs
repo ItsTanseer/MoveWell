@@ -1,0 +1,133 @@
+// Uses an isolated Django test database; never signs in to a real user's account.
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+(async () => {
+  const browser = await chromium.launch({channel: 'chrome', headless: true});
+  try {
+    const context = await browser.newContext({viewport: {width: 1280, height: 900}});
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.setDefaultNavigationTimeout(180000);
+    const errors = [];
+    const external = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const base = process.env.APP_URL;
+    await page.route('**/*', route => {
+      if (new URL(route.request().url()).origin !== new URL(base).origin) {
+        external.push(route.request().url());
+        return route.abort();
+      }
+      return route.continue();
+    });
+    await page.goto(base + '/accounts/login/');
+    await page.locator('[name=username]').fill(process.env.TEST_USERNAME);
+    await page.locator('[name=password]').fill(process.env.TEST_PASSWORD);
+    await page.locator('form button').last().click();
+    await page.waitForURL(base + '/');
+    await page.goto(base + '/moves/new/');
+    const future = new Date(); future.setDate(future.getDate() + 35);
+    for (const [field, value] of Object.entries({title:'Browser demo move',move_date:future.toISOString().slice(0,10),timezone:'UTC',origin:'Demo home A',destination:'Demo home B',budget:'25000',access_notes:'Third floor with no lift; fragile desk.'})) {
+      await page.locator(`[name=${field}]`).fill(value);
+    }
+    await page.locator('[name=home_size]').selectOption('2bed');
+    await page.locator('[name=needs_movers]').check();
+    await page.locator('[name=needs_cleaning]').check();
+    await page.locator('[name=needs_transport]').check();
+    await page.getByRole('button',{name:'Save move',exact:true}).click();
+    await page.waitForURL(/\/moves\/\d+\/$/);
+    const moveUrl = page.url();
+    await page.getByRole('link',{name:'Generate plan',exact:true}).click();
+    await page.locator('[name=engine]').selectOption('local_ai');
+    await page.getByRole('button',{name:'Generate preview',exact:true}).click({timeout:180000});
+    await page.waitForURL(/\/plan\/\d+\/$/);
+    assert.match(await page.locator('main').innerText(), /Local AI assisted/);
+    const count = await page.locator('.task-card').count();
+    assert.equal(count,13);
+    await page.getByRole('button',{name:'Save this plan',exact:true}).click();
+    await page.waitForURL(moveUrl);
+    assert.equal(await page.locator('#task-board .task-card').count(),count);
+    const card = title => page.locator('#task-board .task-card').filter({has: page.getByRole('heading',{name:title,exact:true})});
+    await card('List what you are taking').locator('[name=status]').selectOption('completed');
+    await card('List what you are taking').getByRole('button',{name:'Update',exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('progress').value === 1);
+    assert.equal(await card('List what you are taking').locator('.pill').innerText(),'Completed');
+    await page.getByRole('link',{name:'Add task',exact:true}).click();
+    await page.locator('[name=title]').fill('Pack the laptop separately');
+    await page.locator('[name=notes]').fill('Keep the charger in the same bag.');
+    await page.getByRole('button',{name:'Save task',exact:true}).click();
+    await page.waitForURL(moveUrl);
+    await card('Pack the laptop separately').getByRole('link',{name:'Edit task',exact:true}).click();
+    await page.locator('[name=notes]').fill('My edited instructions must survive refresh.');
+    await page.locator('[name=estimated_cost]').fill('3000');
+    await page.locator('[name=estimate_currency]').selectOption('INR');
+    await page.getByRole('button',{name:'Save task',exact:true}).click();
+    await page.waitForURL(moveUrl);
+    await card('Pack the laptop separately').getByRole('button',{name:'Archive',exact:true}).click();
+    await page.waitForFunction(() => document.querySelectorAll('#task-board .task-card').length === 13);
+    await page.locator('summary').click();
+    await page.getByRole('button',{name:'Restore',exact:true}).click();
+    await page.waitForFunction(() => document.querySelectorAll('#task-board .task-card').length === 14);
+    await page.getByRole('link',{name:'Refresh plan',exact:true}).click();
+    await page.locator('[name=engine]').selectOption('built_in');
+    await page.getByRole('button',{name:'Generate preview',exact:true}).click();
+    await page.waitForURL(/\/plan\/\d+\/$/);
+    await page.getByRole('button',{name:'Save this plan',exact:true}).click();
+    await page.waitForURL(moveUrl);
+    assert.equal(await page.locator('#task-board .task-card').count(),14);
+    assert.equal(await card('List what you are taking').locator('.pill').innerText(),'Completed');
+    assert.match(await card('Pack the laptop separately').innerText(),/My edited instructions must survive refresh/);
+    assert.match(await page.locator('[data-budget-estimated]').innerText(),/3000/);
+    await page.locator('#task-filter').selectOption('completed');
+    await page.getByRole('button',{name:'Apply filter',exact:true}).click();
+    await page.waitForFunction(() => document.querySelectorAll('#task-board .task-card').length === 1);
+    assert.match(await page.locator('.task-card').innerText(),/List what you are taking/);
+    await page.locator('#task-filter').selectOption('all');
+    await page.getByRole('button',{name:'Apply filter',exact:true}).click();
+    await page.waitForFunction(() => document.querySelectorAll('#task-board .task-card').length === 14);
+    await page.getByRole('link',{name:/shortlisted providers/}).click();
+    await page.getByRole('link',{name:'Add provider manually',exact:true}).click();
+    await page.locator('[name=name]').fill('Browser demo movers');
+    await page.locator('[name=contact_url]').fill('https://example.com/contact');
+    await page.locator('[name=service_type]').selectOption('mover');
+    await page.locator('[name=source_note]').fill('Fictional browser fixture');
+    await page.getByRole('button',{name:'Save provider',exact:true}).click();
+    await page.waitForURL(/\/providers\/$/);
+    assert.match(await page.locator('main').innerText(),/Browser demo movers/);
+    await page.getByRole('button',{name:'Archive provider',exact:true}).click();
+    await page.locator('summary').click();
+    await page.getByRole('button',{name:'Restore provider',exact:true}).click();
+    assert.equal(await page.locator('.provider-card').count(),1);
+    await page.goto(moveUrl);
+    fs.mkdirSync(path.join('work','browser-check'),{recursive:true});
+    await page.locator('.dashboard-grid').screenshot({path:path.join('work','browser-check','dashboard-summary-desktop.png')});
+    await page.locator('#task-board').scrollIntoViewIfNeeded();
+    await page.screenshot({path:path.join('work','browser-check','desktop.png')});
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('.dashboard-grid').screenshot({path:path.join('work','browser-check','dashboard-summary-mobile.png')});
+    await page.screenshot({path:path.join('work','browser-check','mobile.png')});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true,'Mobile horizontal overflow');
+    assert.deepEqual(errors,[],'Browser JavaScript errors');
+    assert.deepEqual(external,[],'Unexpected external browser requests');
+    await context.close();
+    // The same checklist remains usable with JavaScript disabled.
+    const plain = await browser.newContext({javaScriptEnabled:false});
+    const nojs = await plain.newPage();
+    await nojs.goto(base + '/accounts/login/');
+    await nojs.locator('[name=username]').fill(process.env.TEST_USERNAME);
+    await nojs.locator('[name=password]').fill(process.env.TEST_PASSWORD);
+    await nojs.locator('form button').last().click();
+    await nojs.goto(moveUrl);
+    const plainCard = nojs.locator('.task-card').filter({has:nojs.getByRole('heading',{name:'Pack the laptop separately',exact:true})});
+    await plainCard.locator('[name=status]').selectOption('completed');
+    await plainCard.getByRole('button',{name:'Update',exact:true}).click();
+    await nojs.waitForLoadState();
+    assert.equal(await plainCard.locator('.pill').innerText(),'Completed');
+    await plain.close();
+    console.log('Browser passed: local AI preview/save, HTMX progress/filters, budget estimate, custom edit, archive/restore, safe refresh, manual provider shortlist, mobile layout, local assets and no-JavaScript fallback.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {console.error(error); process.exitCode=1;});

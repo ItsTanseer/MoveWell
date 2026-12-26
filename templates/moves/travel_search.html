@@ -1,0 +1,73 @@
+{% extends 'base.html' %}{% block content %}
+<a href="{% url 'move_detail' move.pk %}">← {{ move.title }}</a>
+<header class="page-heading"><div><p class="eyebrow">TRAVEL FOR YOUR MOVE</p><h1>{% if mode == 'rail' %}Find train journeys{% else %}Find flights{% endif %}</h1><p class="muted">Search starts from your move addresses. Review the journey details below before booking.</p></div><a href="{% url 'travel_list' move.pk %}">Your ticket records</a></header>
+<form class="travel-mode" method="get"><label for="travel-mode">Travel type</label><select id="travel-mode" name="mode" onchange="this.form.submit()"><option value="rail"{% if mode == 'rail' %} selected{% endif %}>Trains</option><option value="flight"{% if mode == 'flight' %} selected{% endif %}>Flights</option></select><button class="secondary" type="submit">Switch</button></form>
+<form class="panel travel-search-form" method="get"{% if mode == 'rail' %} data-station-suggest-url="{% url 'travel_station_suggestions' move.pk %}"{% endif %}>
+  <input type="hidden" name="mode" value="{{ mode }}">
+  <h2>{% if mode == 'rail' %}Train journey{% else %}Flight journey{% endif %}</h2>
+  {{ form.non_field_errors }}
+  {% if mode == 'rail' %}<p class="muted">Type a station name or code, then choose a suggestion for each end of the journey.</p>{% endif %}
+  {% for field in form %}
+    {% if field.is_hidden %}{{ field }}{% else %}
+      <div class="travel-field{% if mode == 'rail' and field.name == 'origin' or mode == 'rail' and field.name == 'destination' %} station-field{% endif %}"{% if mode == 'rail' and field.name == 'origin' or mode == 'rail' and field.name == 'destination' %} data-station-field="{{ field.name }}"{% endif %}>
+        {{ field.label_tag }}{{ field }}{{ field.errors }}
+        {% if mode == 'rail' and field.name == 'origin' or mode == 'rail' and field.name == 'destination' %}<div class="station-suggestions" role="listbox" hidden></div>{% endif %}
+      </div>
+    {% endif %}
+  {% endfor %}
+  <button class="primary" type="submit">Search {% if mode == 'rail' %}trains{% else %}flights{% endif %}</button>
+</form>
+{% if errors.origin %}<p class="notice">{{ errors.origin }}</p>{% endif %}{% if errors.destination %}<p class="notice">{{ errors.destination }}</p>{% endif %}
+{% if errors.flight %}<p class="notice">Flights: {{ errors.flight }}</p>{% endif %}
+{% if errors.rail %}<p class="notice">Trains: {{ errors.rail }}</p>{% endif %}
+{% if mode == 'flight' and not flight_configured or mode == 'rail' and not rail_configured %}<p class="notice">Live search is unavailable right now. Try again later.</p>{% endif %}
+{% if flights %}<section class="mt-4"><h2>Flights: {{ flights.from_name }} → {{ flights.to_name }}</h2><p class="muted">{% if flights.source == 'kiwi' %}Flight options from Kiwi.com. {% endif %}Displayed fares can change before checkout. Confirm baggage, total price and availability with the seller.</p><div class="plan-list">{% for option in flights.results %}<article class="panel"><h3>{{ option.currency }} {{ option.price }} · {{ option.airline }}</h3><p>{{ option.from_code }} {{ option.departure }} → {{ option.to_code }} {{ option.arrival }}</p><p>{{ option.stops }} stop{{ option.stops|pluralize }}{% if option.duration %} · {{ option.duration }} min{% endif %}</p>{% if option.book_url %}<a class="primary" href="{{ option.book_url }}" target="_blank" rel="noopener noreferrer">Book on Kiwi.com ↗</a>{% elif option.booking_token %}<form method="post" action="{% url 'travel_flight_options' move.pk %}">{% csrf_token %}<input type="hidden" name="index" value="{{ forloop.counter0 }}"><button class="secondary">See sellers for this flight</button></form>{% else %}<p class="muted">No booking handoff for this option.</p>{% endif %}</article>{% empty %}<p>No priced flights returned for these options. Try a nearby airport or another date.</p>{% endfor %}</div></section>{% endif %}
+{% if trains %}
+<section class="mt-4">
+  <h2>Direct trains: {{ trains.from_name }} → {{ trains.to_name }}</h2>
+  <p class="muted">Compare classes and estimated fares for each train. Seat and waitlist figures are last reported by RailCore and may be old or unavailable. Check current seats and the final price on ConfirmTkt before booking.</p>
+  <div class="plan-list">
+  {% for option in trains.results %}
+    <article class="panel">
+      <h3>{{ option.name }} ({{ option.number }}){% if option.price is not None %} · from INR {{ option.price }}{% endif %}</h3>
+      <p>{{ option.from_code }} → {{ option.to_code }} · {{ option.travel_date|date:"j M Y" }}</p>
+      <p>{{ option.departure }} → {{ option.arrival }}{% if option.duration %} · {{ option.duration }} min{% endif %}</p>
+      <div class="train-classes">
+        {% for coach in option.classes %}
+        <div class="train-class">
+          <strong>{{ coach.code }} · {{ coach.name }}</strong>
+          {% if coach.unit_price is not None %}<span>INR {{ coach.unit_price }} per traveler{% if form.cleaned_data.passengers > 1 %} · INR {{ coach.price }} for {{ form.cleaned_data.passengers }} travelers{% endif %}</span>{% else %}<span>Fare unavailable</span>{% endif %}
+          {% if coach.availability %}<span class="seat-status">{{ coach.availability }}</span><small>Reported {{ coach.availability_updated|date:"j M Y, g:i A T"|default:"at an unknown time" }} · verify live status</small>{% else %}<small>Seat status unavailable here</small>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% if option.booking_url %}<a class="primary" href="{{ option.booking_url }}" target="_blank" rel="noopener noreferrer">View train {{ option.number }} on ConfirmTkt ↗</a>{% else %}<p class="muted">No train-specific booking link is available.</p>{% endif %}
+    </article>
+  {% empty %}<p>No direct trains with fares were returned for this route and date. Try another date or station.</p>{% endfor %}
+  </div>
+</section>
+<section class="mt-4">
+  <h2>Journeys with one train change</h2>
+  <p class="muted">These are two separate trains, with at least 2 hours to change at the same station or 4 hours if you must change stations. Fares and seat reports are estimates; check both trains and book each leg separately. A delayed first train can cause you to miss the second.</p>
+  <div class="plan-list">
+  {% for journey in trains.connections %}
+    <article class="panel">
+      <h3>Change at {{ journey.hub }}{% if journey.price is not None %} · from INR {{ journey.price }} for {{ form.cleaned_data.passengers }} traveler{{ form.cleaned_data.passengers|pluralize }}{% endif %}</h3>
+      <p>{{ journey.duration_minutes }} min total · {{ journey.layover_minutes }} min to change trains{% if journey.station_change %} · change stations from {{ journey.first.to_code }} to {{ journey.second.from_code }}{% endif %}</p>
+      <div class="connection-legs">
+        {% for leg in journey.legs %}
+          <div class="train-class">
+            <strong>{{ leg.name }} ({{ leg.number }})</strong>
+            <span>{{ leg.from_code }} → {{ leg.to_code }}</span>
+            <span>{{ leg.departure_at|date:"j M, H:i" }} → {{ leg.arrival_at|date:"j M, H:i" }}</span>
+            <small>{% for coach in leg.classes %}{{ coach.code }}{% if coach.fare is not None %} INR {{ coach.fare }}{% endif %}{% if coach.availability %} ({{ coach.availability }}{% if coach.availability_updated %}, reported {{ coach.availability_updated|date:"j M, H:i" }}{% endif %}){% endif %}{% if not forloop.last %} · {% endif %}{% empty %}Class fares unavailable{% endfor %}</small>
+            <a href="{{ leg.booking_url }}" target="_blank" rel="noopener noreferrer">Check this train on ConfirmTkt ↗</a>
+          </div>
+        {% endfor %}
+      </div>
+    </article>
+  {% empty %}<p>No safe one-change options were found for this date and route. Try another date or a nearby station.</p>{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

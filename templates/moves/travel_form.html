@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block content %}
+<a href="{% url 'travel_list' move.pk %}">← Your travel</a>
+<header class="page-heading"><div><p class="eyebrow">TRAIN OR FLIGHT</p><h1>{% if trip.pk %}Edit journey{% else %}Plan a journey{% endif %}</h1><p class="muted">Moving day is {{ move.move_date|date:'d M Y' }} and is tracked separately. Enter the day you board here. Times use {{ move.timezone }}.</p></div></header>
+<form class="panel" method="post">{% csrf_token %}{{ form.as_p }}<p class="muted">Use Planning while comparing journeys. Set Ticket confirmed only after the travel site issues your PNR or booking reference. A confirmed ticket appears on your calendar only when you enter both departure and arrival times.</p><div class="actions"><button class="primary">Save journey</button><a href="{% url 'travel_list' move.pk %}">Cancel</a></div></form>
+{% endblock %}

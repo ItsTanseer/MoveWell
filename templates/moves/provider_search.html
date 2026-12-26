@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% block content %}
+<a href="{% url 'provider_list' move.pk %}">← Provider shortlist</a><header class="page-heading"><div><p class="eyebrow">FIND YOUR OPTIONS</p><h1>Find moving services.</h1><p class="muted">Search movers, cleaners, transport, packing help, storage, or furniture assembly. Save the businesses you want to contact.</p></div></header>
+{% if not places_configured %}<div class="notice">Search is unavailable right now. You can <a href="{% url 'provider_create' move.pk %}">add a provider manually</a>.</div>{% endif %}
+<form class="panel" method="post">{% csrf_token %}<p>{{ form.service_type.label_tag }}{{ form.service_type }}{{ form.service_type.errors }}</p><p><label for="id_location">Search near <small>Starts near your current address. Change it if needed.</small></label>{{ form.location }}{{ form.location.errors }}</p>{{ form.non_field_errors }}<button class="primary">Search providers</button></form>
+{% if searched %}<section class="google-results"><div class="section-title mt-4"><h2>Results</h2>{% include 'moves/_google_attribution.html' %}</div>
+<div class="cards">{% for result in results %}<article class="panel"><h2>{{ result.name }}</h2><p>{{ result.address }}</p>
+{% if result.phone %}<p><strong>Phone:</strong> {{ result.phone }}</p>{% endif %}
+{% if result.website %}<p><strong>Website:</strong> <a href="{{ result.website }}" target="_blank" rel="noopener noreferrer">{{ result.website_host|default:'Open website' }} ↗</a></p>{% endif %}
+{% if not result.phone and not result.website %}<p class="muted">No phone or website listed. Check the Maps listing or visit the business.</p>{% endif %}
+{% if result.contact_url %}<p><a href="{{ result.contact_url }}" target="_blank" rel="noopener noreferrer">View on Google Maps ↗</a></p>{% endif %}
+{% for attribution in result.attributions %}<small>{% if attribution.url %}<a href="{{ attribution.url }}" target="_blank" rel="noopener noreferrer">{{ attribution.name }}</a>{% else %}{{ attribution.name }}{% endif %}</small>{% endfor %}
+{% if result.saved %}<p class="notice mt-4">Already shortlisted</p>{% else %}<form class="mt-4" method="post" action="{% url 'provider_shortlist' move.pk %}">{% csrf_token %}<input type="hidden" name="token" value="{{ result.token }}"><button class="primary">Shortlist provider</button></form>{% endif %}
+</article>{% empty %}<div class="panel"><h2>No matching providers found.</h2><p>Try a nearby city or a broader area, or add a provider manually.</p></div>{% endfor %}</div></section>{% endif %}
+{% endblock %}

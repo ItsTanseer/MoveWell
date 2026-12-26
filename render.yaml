@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: movewell
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-production.lock && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 90 --access-logfile -
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.12
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.production
+      - key: SECRET_KEY
+        sync: false
+      - key: CALENDAR_TOKEN_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: AI_PROVIDER
+        value: openrouter
+      - key: AI_DAILY_LIMIT
+        value: 40

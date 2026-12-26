@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% load tz %}{% block content %}
+<a href="{% url 'move_detail' move.pk %}">← {{ move.title }}</a>
+<header class="page-heading"><div><p class="eyebrow">YOUR MOVE SCHEDULE</p><h1>Appointments and calendar</h1><p class="muted">Moving day is added from your move details. Confirmed tickets with departure and arrival times, and provider bookings with a saved time, appear here too. Times use {{ move.timezone }}.</p></div><a class="primary" href="{% url 'appointment_create' move.pk %}">Add appointment</a></header>
+<section class="panel">
+  <h2>Google Calendar</h2>
+  {% if connected %}
+    <p>Connected. Confirmed appointments sync to your primary Google Calendar. Changes to bookings update the same event.</p>
+    <div class="actions"><form method="post" action="{% url 'calendar_sync' move.pk %}">{% csrf_token %}<button class="primary">Sync now</button></form><form method="post" action="{% url 'calendar_disconnect' move.pk %}">{% csrf_token %}<button class="secondary">Disconnect</button></form></div>
+    <p class="muted">Disconnecting leaves existing Google Calendar events in place. You can remove them in Google Calendar.</p>
+  {% elif calendar_configured %}<p>Connect your own Google account once. MoveWell will add your moving day automatically, plus confirmed timed bookings and appointments.</p><a class="primary" href="{% url 'calendar_connect' move.pk %}">Connect Google Calendar</a>
+  {% else %}<p>Google Calendar is unavailable right now. Your appointments still appear here.</p>{% endif %}
+</section>
+<section class="mt-4"><h2>Appointments</h2><div class="plan-list">
+  {% for appointment in appointments %}<article class="panel">
+    <h3>{{ appointment.title }}</h3>
+    <p>{% if appointment.all_day %}{{ appointment.starts_at|timezone:move.timezone|date:'d M Y' }} · All day{% else %}{{ appointment.starts_at|timezone:move.timezone|date:'d M Y H:i' }} → {{ appointment.ends_at|timezone:move.timezone|date:'d M Y H:i' }}{% endif %}</p>
+    <p>{% if appointment.is_move_day %}<strong>Moving date from your move details</strong>{% elif appointment.confirmed %}<strong>Confirmed</strong>{% else %}Not confirmed{% endif %}{% if appointment.booking_reference %} · Reference: {{ appointment.booking_reference }}{% endif %}</p>
+    {% if appointment.sync_error %}<p class="overdue">Calendar: {{ appointment.sync_error }}</p>{% elif appointment.external_event_id %}<p class="muted">Synced to Google Calendar{% if appointment.last_synced_at %} · {{ appointment.last_synced_at|timezone:move.timezone|date:'d M Y H:i' }}{% endif %}</p>{% elif appointment.confirmed and connected %}<p class="muted">Waiting for calendar sync</p>{% endif %}
+    {% if appointment.is_move_day %}<a href="{% url 'move_edit' move.pk %}">Edit moving date →</a>{% elif appointment.provider %}<a href="{% url 'provider_booking' move.pk appointment.provider.pk %}">Edit provider booking →</a>{% elif appointment.travel_booking %}<a href="{% url 'travel_edit' move.pk appointment.travel_booking.pk %}">Edit ticket →</a>{% else %}<a href="{% url 'appointment_edit' move.pk appointment.pk %}">Edit appointment →</a>{% endif %}
+  </article>{% empty %}<section class="panel"><p>No appointments yet. Save your moving date, confirm a timed booking, or add an appointment.</p></section>{% endfor %}
+</div></section>
+{% endblock %}

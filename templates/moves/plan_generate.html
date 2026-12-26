@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<a href="{% url 'move_detail' move.pk %}">← {{ move.title }}</a>
+<header class="page-heading"><div><p class="eyebrow">ONE STEP AT A TIME</p><h1>Make your moving plan.</h1><p class="muted">A checklist with suggested dates, clear instructions and tasks in the right order.</p></div></header>
+<section class="panel">
+  <h2>You review it first.</h2>
+  {% if hosted_ai %}<p>AI suggestions send your move details and access notes to OpenRouter and its model provider. <a href="{% url 'privacy' %}">See how your information is used</a>. Choose Instant checklist to generate without AI.</p>{% endif %}
+  <p>Home size adjusts your packing schedule. Choose AI suggestions to turn special requirements in your access notes into additional tasks, with their suggested order shown for your review. Ambiguous requirements may produce a task to confirm the details.</p>
+  <p>Generating creates a preview. Your saved tasks stay unchanged until you choose <strong>Save this plan</strong>. Nothing is booked or sent to a provider.</p>
+  <form method="post" data-planning-form>{% csrf_token %}{{ form.as_p }}
+    <button class="primary" type="submit">Generate preview</button>
+    <p class="muted planning-wait" role="status" hidden>Preparing your preview…  Please keep this page open.</p>
+  </form>
+</section>
+{% endblock %}

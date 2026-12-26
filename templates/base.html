@@ -1,0 +1,60 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fdf8f3">
+  <title>{% block title %}MoveWell{% endblock %}</title>
+  <link href="{% static 'bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'app.css' %}" rel="stylesheet">
+  <link href="{% static 'editorial.css' %}" rel="stylesheet">
+  <script defer src="{% static 'htmx.min.js' %}"></script>
+  <script defer src="{% static 'planning.js' %}"></script>
+  <script defer src="{% static 'travel-search.js' %}"></script>
+  <script defer src="{% static 'reveal.js' %}"></script>
+  <script defer src="{% static 'navigation.js' %}"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Main navigation">
+      <a class="brand" href="{% url 'dashboard' %}">MoveWell<img class="brand-mark" src="{% static 'box-mark.svg' %}" alt="" width="28" height="28"></a>
+      <div class="nav-right" data-nav-group="top">
+        {% if user.is_authenticated %}
+          <a class="nav-link{% if active_top_nav == 'moves' %} is-active{% endif %}" href="{% url 'dashboard' %}"{% if active_top_nav == 'moves' %} aria-current="location"{% endif %}>Your moves</a>
+          <a class="nav-link{% if active_top_nav == 'new' %} is-active{% endif %}" href="{% url 'move_create' %}"{% if active_top_nav == 'new' %} aria-current="location"{% endif %}>New move</a>
+          <span class="account-name">{{ user.username }}</span>
+          <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="quiet" type="submit">Sign out</button></form>
+        {% else %}
+          <a class="nav-link{% if active_top_nav == 'login' %} is-active{% endif %}" href="{% url 'login' %}"{% if active_top_nav == 'login' %} aria-current="location"{% endif %}>Sign in</a>
+          <a class="nav-link{% if active_top_nav == 'register' %} is-active{% endif %}" href="{% url 'register' %}"{% if active_top_nav == 'register' %} aria-current="location"{% endif %}>Create account</a>
+        {% endif %}
+        <span class="nav-highlight" aria-hidden="true"></span>
+      </div>
+    </nav>
+  </header>
+  <main class="site-main{% if user.is_authenticated and move.pk %} workspace-layout{% endif %}">
+    {% if user.is_authenticated and move.pk %}
+    <aside class="taskbar" aria-label="Move taskbar">
+      <div class="taskbar-heading"><span class="eyebrow">YOUR WORKSPACE</span><strong>{{ move.title }}</strong></div>
+      <nav class="taskbar-links" aria-label="Move sections" data-nav-group="move" data-move-id="{{ move.pk }}">
+        <a class="{% if active_move_nav == 'overview' %}is-active{% endif %}" href="{% url 'move_detail' move.pk %}"{% if active_move_nav == 'overview' %} aria-current="location"{% endif %}><span class="taskbar-index">01</span> Overview</a>
+        <a class="{% if active_move_nav == 'checklist' %}is-active{% endif %}" href="{% url 'task_timeline' move.pk %}"{% if active_move_nav == 'checklist' %} aria-current="location"{% endif %}><span class="taskbar-index">02</span> Checklist</a>
+        <a class="{% if active_move_nav == 'services' %}is-active{% endif %}" href="{% url 'provider_list' move.pk %}"{% if active_move_nav == 'services' %} aria-current="location"{% endif %}><span class="taskbar-index">03</span> Services</a>
+        <a class="{% if active_move_nav == 'find_tickets' %}is-active{% endif %}" href="{% url 'travel_search' move.pk %}"{% if active_move_nav == 'find_tickets' %} aria-current="location"{% endif %}><span class="taskbar-index">04</span> Find tickets</a>
+        <a class="{% if active_move_nav == 'your_tickets' %}is-active{% endif %}" href="{% url 'travel_list' move.pk %}"{% if active_move_nav == 'your_tickets' %} aria-current="location"{% endif %}><span class="taskbar-index">05</span> Your tickets</a>
+        <a class="{% if active_move_nav == 'calendar' %}is-active{% endif %}" href="{% url 'move_calendar' move.pk %}"{% if active_move_nav == 'calendar' %} aria-current="location"{% endif %}><span class="taskbar-index">06</span> Calendar</a>
+        <a class="{% if active_move_nav == 'review_plan' %}is-active{% endif %}" href="{% url 'replan_start' move.pk %}"{% if active_move_nav == 'review_plan' %} aria-current="location"{% endif %}><span class="taskbar-index">07</span> Review plan</a>
+        <span class="nav-highlight" aria-hidden="true"></span>
+      </nav>
+      <div class="taskbar-foot"><span class="eyebrow">MOVING DAY</span><strong>{{ move.move_date|date:'d M Y' }}</strong></div>
+    </aside>
+    {% endif %}
+    <div class="content-flow">
+      {% for message in messages %}<div class="notice" role="status">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+  <footer class="site-footer"><span class="footer-brand">MoveWell<img class="footer-mark" src="{% static 'box-mark.svg' %}" alt="" width="23" height="23"></span><div><a href="{% url 'privacy' %}">Privacy</a><a href="{% url 'terms' %}">Terms</a></div></footer>
+</body>
+</html>

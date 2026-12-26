@@ -1,0 +1,46 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:900}});
+  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+  const base=process.env.APP_URL;
+  await page.goto(base+'/accounts/login/');
+  await page.locator('[name=username]').fill(process.env.TEST_USERNAME);
+  await page.locator('[name=password]').fill(process.env.TEST_PASSWORD);
+  await page.locator('form button').last().click();
+  const providers=base+'/moves/'+process.env.TEST_MOVE_ID+'/providers/';
+  await page.goto(providers);
+  await page.getByRole('link',{name:'Find providers',exact:true}).click();
+  await page.locator('[name=service_type]').selectOption('mover');
+  await page.locator('[name=location]').fill('Fictional test city');
+  await page.getByRole('button',{name:'Search Google Places',exact:true}).click();
+  await page.getByRole('heading',{name:'Fictional provider fixture'}).waitFor();
+  assert.equal(await page.locator('.google-attribution img').evaluate(img=>img.complete&&img.naturalWidth>0),true);
+  await page.getByRole('button',{name:'Shortlist provider',exact:true}).click();
+  await page.waitForURL(providers);
+  assert.equal(await page.locator('.provider-card').count(),1);
+  await page.getByRole('button',{name:'Load live details',exact:true}).click();
+  await page.getByRole('heading',{name:'Fictional provider fixture'}).waitFor();
+  await page.getByRole('link',{name:'Edit provider',exact:true}).click();
+  await page.locator('[name=name]').fill('My first mover option');
+  await page.locator('[name=notes]').fill('Ask about fragile instruments.');
+  await page.getByRole('button',{name:'Save provider',exact:true}).click();
+  await page.waitForURL(providers);
+  assert.match(await page.locator('.provider-card').innerText(),/My first mover option/);
+  await page.getByRole('link',{name:'Find providers',exact:true}).click();
+  await page.locator('[name=service_type]').selectOption('mover');
+  await page.locator('[name=location]').fill('Fictional test city');
+  await page.getByRole('button',{name:'Search Google Places',exact:true}).click();
+  await page.getByText('Already shortlisted',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Shortlist provider',exact:true}).count(),0);
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+  fs.mkdirSync('work/browser-check',{recursive:true});
+  await page.screenshot({path:'work/browser-check/provider-search-mobile.png',fullPage:true});
+  assert.deepEqual(errors,[]);
+  console.log('Provider browser passed: search results, attribution, shortlist, live details, own label/notes, duplicate prevention and mobile layout. Google responses were mocked; no live API request.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

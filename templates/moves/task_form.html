@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block content %}
+<a href="{% url 'move_detail' move.pk %}">← {{ move.title }}</a>
+<header class="page-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h1>{% if task.pk %}Edit task.{% else %}Add a task.{% endif %}</h1><p class="muted">Your changes are kept when you generate another plan.</p></div></header>
+<form class="panel" method="post">{% csrf_token %}{{ form.as_p }}<div class="actions"><button class="primary">Save task</button><a href="{% url 'move_detail' move.pk %}">Cancel</a></div></form>
+{% endblock %}
