@@ -8,8 +8,10 @@ from moves import quotes
 from moves import travel
 from moves import calendar_views
 from moves import replan_views
+from moves import location
 from django.views.generic import TemplateView
 urlpatterns=[path('admin/',admin.site.urls),path('accounts/login/',auth.LoginView.as_view(),name='login'),path('accounts/logout/',auth.LogoutView.as_view(),name='logout'),path('accounts/register/',views.register,name='register'),path('',views.dashboard,name='dashboard'),path('moves/new/',views.edit_move,name='move_create'),path('moves/<int:pk>/',views.detail,name='move_detail'),path('moves/<int:pk>/edit/',views.edit_move,name='move_edit')]
+urlpatterns += [path('moves/location/reverse/', location.reverse_address, name='reverse_address')]
 urlpatterns += [
     path('moves/<int:pk>/replan/', replan_views.replan_start, name='replan_start'),
     path('moves/<int:pk>/replan/<int:draft_id>/', replan_views.replan_preview, name='replan_preview'),

@@ -102,6 +102,10 @@ class DashboardTests(FeatureSetup):
 
 
 class ProviderTests(FeatureSetup):
+    def test_search_area_has_map_picker(self):
+        page = self.client.get(reverse('provider_search', args=[self.move.pk]))
+        self.assertContains(page, 'data-pin-open="location"')
+        self.assertContains(page, 'data-reverse-url=')
     def manual(self):
         return Provider.objects.create(move=self.move,name='My movers',contact_url='https://example.com/contact',service_type='mover')
 

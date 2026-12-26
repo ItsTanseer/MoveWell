@@ -1,5 +1,6 @@
 from datetime import timedelta
-from django.test import TestCase,Client
+from unittest.mock import MagicMock, patch
+from django.test import TestCase,Client,override_settings
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
@@ -16,6 +17,31 @@ class MoveTests(TestCase):
         move=Move.objects.get(); self.assertEqual(move.owner,self.a)
         self.data['title']='Updated'; self.client.post(reverse('move_edit',args=[move.pk]),self.data)
         move.refresh_from_db(); self.assertEqual(move.title,'Updated')
+    def test_pin_is_optional_and_saved_location_clears_when_address_changes(self):
+        self.assertContains(self.client.get(reverse('move_create')), 'Drop a pin on map', count=2)
+        data={**self.data,'origin_lat':'25.601234','origin_lng':'85.123456','origin_pin_selected':'1'}
+        self.assertEqual(self.client.post(reverse('move_create'),data).status_code,302)
+        move=Move.objects.get()
+        self.assertEqual(str(move.origin_lat),'25.601234')
+        self.client.post(reverse('move_edit',args=[move.pk]),{**self.data,'origin':'New pickup point','origin_lat':'25.601234','origin_lng':'85.123456'})
+        move.refresh_from_db()
+        self.assertIsNone(move.origin_lat)
+        self.assertEqual(move.origin,'New pickup point')
+    @patch('moves.location.urlopen')
+    def test_pin_address_lookup_fills_form_without_repeated_external_request(self, transport):
+        response=MagicMock()
+        response.read.return_value=b'{"display_name":"Patna, Bihar, India"}'
+        transport.return_value.__enter__.return_value=response
+        url=reverse('reverse_address')+'?lat=25.600000&lng=85.100000'
+        first=self.client.get(url)
+        self.assertEqual(first.status_code,200)
+        self.assertEqual(first.json()['address'],'Patna, Bihar, India')
+        self.assertEqual(self.client.get(url).json()['address'],'Patna, Bihar, India')
+        transport.assert_called_once()
+        self.client.force_login(self.b)
+        self.assertEqual(self.client.get(url).status_code,200)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code,302)
     def test_owner_cannot_be_spoofed(self):
         self.client.post(reverse('move_create'),{**self.data,'owner':self.b.pk})
         self.assertEqual(Move.objects.get().owner,self.a)

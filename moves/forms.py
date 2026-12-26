@@ -2,15 +2,29 @@ from django import forms
 from django.utils import timezone
 from .models import Move, Task
 class MoveForm(forms.ModelForm):
+    origin_lat=forms.DecimalField(required=False,widget=forms.HiddenInput)
+    origin_lng=forms.DecimalField(required=False,widget=forms.HiddenInput)
+    destination_lat=forms.DecimalField(required=False,widget=forms.HiddenInput)
+    destination_lng=forms.DecimalField(required=False,widget=forms.HiddenInput)
     class Meta:
         model=Move
-        fields=['title','move_date','timezone','origin','destination','home_size','budget','currency','needs_movers','needs_cleaning','needs_transport','access_notes']
+        fields=['title','move_date','timezone','origin','origin_lat','origin_lng','destination','destination_lat','destination_lng','home_size','budget','currency','needs_movers','needs_cleaning','needs_transport','access_notes']
         widgets={'move_date':forms.DateInput(attrs={'type':'date'}),'access_notes':forms.Textarea(attrs={'rows':3})}
         help_texts={'timezone':'IANA name: Asia/Kolkata, Europe/London, America/New_York or UTC.','access_notes':'Stairs, lift availability, parking restrictions, or large items.'}
     def clean_move_date(self):
         value=self.cleaned_data['move_date']
         if value<timezone.localdate() and (not self.instance.pk or value!=self.instance.move_date): raise forms.ValidationError('Choose today or a future moving date.')
         return value
+
+    def clean(self):
+        cleaned=super().clean()
+        for prefix in ('origin','destination'):
+            lat,lng=cleaned.get(prefix+'_lat'),cleaned.get(prefix+'_lng')
+            if (lat is None) != (lng is None) or (lat is not None and (not -90 <= lat <= 90 or not -180 <= lng <= 180)):
+                self.add_error(prefix,'Choose a valid point on the map or enter the address manually.')
+            if self.instance.pk and cleaned.get(prefix) != getattr(self.instance,prefix) and not self.data.get(prefix+'_pin_selected'):
+                cleaned[prefix+'_lat']=cleaned[prefix+'_lng']=None
+        return cleaned
 
 
 class GeneratePlanForm(forms.Form):

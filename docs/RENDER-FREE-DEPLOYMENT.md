@@ -38,6 +38,8 @@ For a custom domain later, set `ALLOWED_HOSTS` to comma-separated hostnames (wit
 
 Add existing `GOOGLE_PLACES_API_KEY`, `SERPAPI_API_KEY`, and `RAILCORE_KEY` through Render's Environment page. These providers have separate quotas/billing: deploying free does not make their APIs unlimited or free. Keep paid billing/automatic top-ups disabled where possible and configure provider-side quotas. If a feature cannot meet your zero-cost requirement, leave its key unset; manual providers and ticket records remain usable.
 
+The map-pin controls on the New/Edit move and provider-search forms use Leaflet and OpenStreetMap tiles. They need no map API key. Choosing a pin fills the address through a limited, cached OpenStreetMap Nominatim reverse lookup and saves the coordinates. Check the suggested address before saving; if lookup fails, the form keeps a typed address or fills coordinates. Keep OpenStreetMap attribution visible, respect the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/), and move to dedicated providers if traffic grows.
+
 For Google Calendar, add `GOOGLE_CALENDAR_CLIENT_ID` and `GOOGLE_CALENDAR_CLIENT_SECRET`. Set the OAuth client's authorized redirect URI in Google Cloud to `https://YOUR-HOST/calendar/google/callback/`. Set the same URL as `GOOGLE_CALENDAR_REDIRECT_URI` on Render. Test with an approved test user first; public access depends on your Google consent/verification configuration. Do not copy localhost callback URLs to production.
 
 ## 5. Private uploads
