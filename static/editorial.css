@@ -181,7 +181,7 @@ form small, form .helptext { display: block; margin-top: 7px; font-size: 14px; l
 .move-card .muted { margin-top: 15px; }
 .move-card-budget { display: block; margin-top: 22px; font-size: 20px; }
 .move-card-action { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 58px; padding: 15px 20px; background: var(--rose); color: var(--ink); font-size: 16px; font-weight: 900; text-decoration: none; }
-.move-card-action:hover { background: var(--rose); color: var(--ink); }
+.move-card-action:hover { background: var(--rose); color: var(--ink); font-size: large; color: var(--paper)}
 .move-empty { grid-column: 1/-1; max-width: 800px; }
 .move-empty h3 { font-size: clamp(3rem,6vw,5rem); }
 
