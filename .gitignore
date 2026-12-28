@@ -9,5 +9,6 @@ private_media/
 gmail_credentials.json
 staticfiles/
 backups/
+docs/
 .env.*
 !.env.example

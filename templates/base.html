@@ -6,9 +6,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#fdf8f3">
   <title>{% block title %}MoveWell{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'box-mark.svg' %}">
   <link href="{% static 'bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'app.css' %}" rel="stylesheet">
-  <link href="{% static 'editorial.css' %}" rel="stylesheet">
+  <link href="{% static 'editorial.css' %}?v=header3" rel="stylesheet">
   <script defer src="{% static 'htmx.min.js' %}"></script>
   <script defer src="{% static 'planning.js' %}"></script>
   <script defer src="{% static 'travel-search.js' %}"></script>
@@ -18,19 +19,26 @@
 <body>
   <header class="site-header">
     <nav class="site-nav" aria-label="Main navigation">
-      <a class="brand" href="{% url 'dashboard' %}">MoveWell<img class="brand-mark" src="{% static 'box-mark.svg' %}" alt="" width="28" height="28"></a>
-      <div class="nav-right" data-nav-group="top">
-        {% if user.is_authenticated %}
+      <div class="nav-left">
+        <a class="brand" href="{% url 'dashboard' %}">MoveWell<img class="brand-mark" src="{% static 'box-mark.svg' %}" alt="" width="28" height="28"></a>
+        {% if user.is_authenticated %}<div class="header-tabs" data-nav-group="top">
           <a class="nav-link{% if active_top_nav == 'moves' %} is-active{% endif %}" href="{% url 'dashboard' %}"{% if active_top_nav == 'moves' %} aria-current="location"{% endif %}>Your moves</a>
           <a class="nav-link{% if active_top_nav == 'new' %} is-active{% endif %}" href="{% url 'move_create' %}"{% if active_top_nav == 'new' %} aria-current="location"{% endif %}>New move</a>
+          <span class="nav-highlight" aria-hidden="true"></span>
+        </div>{% endif %}
+      </div>
+      {% if user.is_authenticated %}
+        <div class="nav-right">
           <span class="account-name">{{ user.username }}</span>
-          <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="quiet" type="submit">Sign out</button></form>
-        {% else %}
+          <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="quiet signout-button" type="submit" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M14 7l5 5-5 5"/><path d="M19 12H9"/></svg></button></form>
+        </div>
+      {% else %}
+        <div class="nav-right" data-nav-group="top">
           <a class="nav-link{% if active_top_nav == 'login' %} is-active{% endif %}" href="{% url 'login' %}"{% if active_top_nav == 'login' %} aria-current="location"{% endif %}>Sign in</a>
           <a class="nav-link{% if active_top_nav == 'register' %} is-active{% endif %}" href="{% url 'register' %}"{% if active_top_nav == 'register' %} aria-current="location"{% endif %}>Create account</a>
-        {% endif %}
-        <span class="nav-highlight" aria-hidden="true"></span>
-      </div>
+          <span class="nav-highlight" aria-hidden="true"></span>
+        </div>
+      {% endif %}
     </nav>
   </header>
   <main class="site-main{% if user.is_authenticated and move.pk %} workspace-layout{% endif %}">

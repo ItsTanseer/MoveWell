@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 from django.utils import timezone
 from decimal import Decimal
 
-from .forms import GeneratePlanForm, TaskForm, TaskStatusForm
+from .forms import TaskForm, TaskStatusForm
 from .models import Move, PlanDraft, Task
 from .planning import Plan, PlanningError, apply_draft, create_draft, facts, local_today, scheduled_date
 from .dashboard import FILTERS, dashboard_summary, filtered_timeline
@@ -42,15 +42,15 @@ def timeline(request, pk):
 @login_required
 def generate_plan(request, pk):
     move = get_object_or_404(Move, pk=pk, owner=request.user)
-    form = GeneratePlanForm(request.POST if request.method == 'POST' else None)
-    if request.method == 'POST' and form.is_valid():
+    error = ''
+    if request.method == 'POST':
         try:
-            draft = create_draft(move, form.cleaned_data['engine'])
+            draft = create_draft(move, 'local_ai')
         except PlanningError as exc:
-            form.add_error(None, str(exc))
+            error = str(exc)
         else:
             return redirect('plan_preview', pk=move.pk, draft_id=draft.pk)
-    return render(request, 'moves/plan_generate.html', {'move': move, 'form': form})
+    return render(request, 'moves/plan_generate.html', {'move': move, 'error': error})
 
 
 @login_required

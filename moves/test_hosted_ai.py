@@ -1,6 +1,8 @@
 import json
 from unittest.mock import MagicMock, patch
-from django.test import TestCase, override_settings
+from django.test import TestCase, override_settings, RequestFactory
+from django.contrib.auth.models import User
+from django.http import HttpResponse
 from .ai import openrouter_json
 from .usage import consume
 from .models import UsageCounter
@@ -8,6 +10,18 @@ from .models import UsageCounter
 
 @override_settings(OPENROUTER_API_KEY='test-only', OPENROUTER_MODEL='google/gemma-4-31b-it:free', AI_DAILY_LIMIT=2)
 class HostedAITests(TestCase):
+    def test_plan_requests_are_limited_without_an_engine_field(self):
+        from .middleware import UsageLimitMiddleware
+        owner = User.objects.create_user('limit-user')
+        middleware = UsageLimitMiddleware(lambda request: HttpResponse('ok'))
+        factory = RequestFactory()
+        for _ in range(5):
+            request = factory.post('/moves/1/plan/', {})
+            request.user = owner
+            self.assertEqual(middleware(request).status_code, 200)
+        request = factory.post('/moves/1/plan/', {})
+        request.user = owner
+        self.assertEqual(middleware(request).status_code, 429)
     @patch('moves.ai.urlopen')
     def test_free_only_json_request_and_finished_response(self, transport):
         response = MagicMock()

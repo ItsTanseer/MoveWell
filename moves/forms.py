@@ -27,10 +27,6 @@ class MoveForm(forms.ModelForm):
         return cleaned
 
 
-class GeneratePlanForm(forms.Form):
-    engine = forms.ChoiceField(choices=[('local_ai', 'AI suggestions'), ('built_in', 'Instant checklist')])
-
-
 class TaskForm(forms.ModelForm):
     notes = forms.CharField(required=False, max_length=3000, widget=forms.Textarea(attrs={'rows': 4}))
     class Meta:

@@ -76,9 +76,13 @@ class PlanningTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Task.objects.filter(title='Long notes').exists())
 
-    def test_preview_does_not_create_tasks_and_save_is_idempotent(self):
-        response = self.client.post(reverse('plan_generate', args=[self.move.pk]), {'engine':'built_in'})
+    @patch('moves.planning.refine_locally', side_effect=lambda move, plan: plan)
+    def test_preview_does_not_create_tasks_and_save_is_idempotent(self, refine):
+        page = self.client.get(reverse('plan_generate', args=[self.move.pk]))
+        self.assertNotContains(page, '<select')
+        response = self.client.post(reverse('plan_generate', args=[self.move.pk]), {})
         self.assertEqual(response.status_code, 302)
+        refine.assert_called_once()
         self.assertFalse(Task.objects.exists())
         draft = PlanDraft.objects.get()
         self.assertContains(self.client.get(response.url), 'Save this plan')
@@ -198,6 +202,9 @@ class PlanningTests(TestCase):
         draft=create_draft(self.move,'local_ai')
         self.assertEqual(draft.engine,'built_in'); self.assertTrue(draft.notice)
         self.assertFalse(Task.objects.exists())
+        response=self.client.post(reverse('plan_generate',args=[self.move.pk]),{})
+        self.assertEqual(response.status_code,302)
+        self.assertContains(self.client.get(response.url),'Built-in checklist')
 
     @patch('moves.planning.urlopen')
     def test_notes_create_grounded_tasks_with_dependencies(self, mocked):

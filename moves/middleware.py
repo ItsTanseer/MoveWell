@@ -15,7 +15,7 @@ class UsageLimitMiddleware:
                 elif route.endswith('/register/'):
                     consume('registrations', 50, 86400)
             if request.user.is_authenticated:
-                if request.method == 'POST' and request.POST.get('engine') == 'local_ai' and (route.endswith('/plan/') or route.endswith('/replan/')):
+                if request.method == 'POST' and (route.endswith('/plan/') or (route.endswith('/replan/') and request.POST.get('engine') == 'local_ai')):
                     consume(f'ai-user:{request.user.pk}', 5, 86400)
                 if '/search/' in route or '/stations/' in route or route.endswith('/live/'):
                     consume(f'search-user:{request.user.pk}', 100, 3600)
